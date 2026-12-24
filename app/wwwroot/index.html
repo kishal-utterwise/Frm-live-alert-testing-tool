@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRM live-alert tester</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<header>
+  <h1>FRM live-alert tester</h1>
+  <div class="hdr-right">
+    <span id="dbLabel" class="pill">DB: …</span>
+    <label>FRM <input id="frmUrl" size="24"></label>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button id="tabTesterBtn" class="tab active">Live alert tester</button>
+  <button id="tabSqlBtn" class="tab">SQL query</button>
+</nav>
+
+<div id="globalError" class="errorbox hidden"></div>
+
+<div id="testerTab" class="layout">
+<main>
+  <section class="card">
+    <h2><span class="stepno">1</span> Who</h2>
+    <div class="row-fields">
+      <label>Account <select id="account"></select></label>
+      <label>Customer <select id="customer"></select></label>
+      <button id="produceBtn" title="Inserts a new CUSTOMER_DETAILS, ACCOUNT and ACCOUNT_CUSTOMER row in FRM_DB">+ Create new test account &amp; customer</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">2</span> What</h2>
+    <div class="row-fields">
+      <label>Rule <select id="rule"></select></label>
+      <label>Transaction <select id="action"></select></label>
+    </div>
+    <p id="ruleText" class="rule-text"></p>
+    <div class="row-fields">
+      <label>Amount (₹) <input id="amount" type="number" step="1" min="1"></label>
+      <label>Date-time <span class="inline"><input id="dateTime" type="datetime-local" step="1"><button type="button" id="nowBtn" class="small">now</button></span></label>
+      <label>Mode <select id="mode"></select></label>
+      <label>Channel <select id="channel"></select></label>
+    </div>
+    <div id="hint" class="hint"></div>
+    <details class="more">
+      <summary>More fields</summary>
+      <div class="row-fields">
+        <label>transactionId <input id="txnId" type="number"></label>
+        <label>Type <select id="type"></select></label>
+        <label>Category <select id="category"></select></label>
+        <label>branch_Id <input id="branchId" type="number"></label>
+        <label>Narration <input id="narration"></label>
+      </div>
+    </details>
+    <div class="actions">
+      <label class="check"><input type="checkbox" id="updateSummary" checked> Update account summary after evaluate</label>
+      <span class="spacer"></span>
+      <button id="sendBtn" class="primary">Send</button>
+      <button id="resendBtn" title="Same transactionId again, summary update OFF">Resend last</button>
+      <button id="resetBtn" class="danger" title="Clears this account's live rule state; alerts and rules are not touched">Reset account state</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="stepno">3</span> Result <small id="timelineTitle"></small></h2>
+    <div id="timeline"><p class="muted">Send a transaction to see what happened.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <div id="history"><p class="muted">Nothing sent yet.</p></div>
+  </section>
+
+  <details class="card">
+    <summary><b>All active rules in FRM_DB</b> <button id="reloadRules" class="small">reload</button></summary>
+    <div id="rules"></div>
+  </details>
+</main>
+
+<aside class="card side">
+  <h2>Account now <button id="refreshState" class="small">refresh</button></h2>
+  <div id="sideState"></div>
+  <details>
+    <summary>Full summary row</summary>
+    <div id="sideSummary"></div>
+  </details>
+  <div class="jobs-zone">
+    <h3>Nightly summary jobs</h3>
+    <div class="row-fields">
+      <label>Run time (saved as lastRunAt / updatedAt)
+        <input id="jobRunAt" type="datetime-local" step="1" title="Empty = keep what the job saves">
+      </label>
+    </div>
+    <div class="row-fields">
+      <button id="runAccountJobBtn" title="Runs FRM's FrmAccountSummaryJob now (normally daily 01:45)">Run account summary job</button>
+      <button id="runCustomerJobBtn" title="Runs FRM's FrmCustomerSummaryJob now (normally daily 01:30)">Run customer summary job</button>
+    </div>
+    <p class="muted">Same code as FRM's nightly cron, all accounts / customers, data up to end of yesterday.</p>
+    <div id="jobResult"></div>
+  </div>
+  <div class="danger-zone">
+    <h3>Danger zone</h3>
+    <button id="deleteAlertsBtn" class="danger" title="Deletes every row of FRM_ALERTS, FRM_ALERT_GENERATED_FOR_DATA, FRM_ALERT_INVESTIGATION_DATA and FRM_ALERT_DOCUMENT">Delete ALL alerts</button>
+    <p class="muted">All accounts, all rules, batch EWS alerts too. Rules, accounts and summary state stay.</p>
+  </div>
+</aside>
+</div>
+
+<div id="sqlTab" class="sql-layout hidden">
+  <aside class="card sql-saved">
+    <h2>Saved queries</h2>
+    <input id="sqlFilter" placeholder="Filter by name">
+    <ul id="sqlSavedList"></ul>
+  </aside>
+  <section class="card sql-main">
+    <div class="row-fields">
+      <label>Query name <input id="sqlName" size="34" placeholder="e.g. Account summary of 402"></label>
+      <button id="sqlSaveBtn">Save query</button>
+      <button id="sqlNewBtn" title="Clear the editor">New</button>
+    </div>
+    <textarea id="sqlText" spellcheck="false" placeholder="SELECT * FROM &quot;FRM_ACCOUNT_SUMMARY&quot; WHERE &quot;account_Id&quot; = 402"></textarea>
+    <div class="row-fields sql-actions">
+      <button id="sqlRunBtn" class="primary" title="Ctrl+Enter">Run (Ctrl+Enter)</button>
+      <label class="check"><input type="checkbox" id="sqlAllowChanges"> Allow changes (INSERT / UPDATE / DELETE / DDL, committed at once)</label>
+      <span class="muted">One statement at a time. Runs on localhost:1521/FRM_DB. Mixed-case names need "double quotes".</span>
+    </div>
+    <div id="sqlStatus" class="muted"></div>
+    <div id="sqlResult" class="sql-result"></div>
+  </section>
+</div>
+
+<script src="app.js?v=5"></script>
+<script src="sql.js?v=5"></script>
+</body>
+</html>
