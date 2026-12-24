@@ -1,0 +1,10 @@
+# Bank backend source copied in by start.ps1; it belongs to the backend repo only
+.frm-src/
+bin/
+obj/
+.vs/
+backup/
+local-settings.json
+*.enc
+*.user
+*.log

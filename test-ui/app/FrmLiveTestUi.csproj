@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FrmLiveTestUi</RootNamespace>
+    <!-- Frm builds with its own warnings; they are not ours to fix here. -->
+    <NoWarn>$(NoWarn);NU1603;NU1608;CS8618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- start.ps1 copies the backend FRM project here, so the backend repo is never built in place. -->
+    <ProjectReference Include="..\.frm-src\Frm\Frm.csproj" />
+  </ItemGroup>
+
+</Project>
